@@ -17,7 +17,7 @@ jobs:
       matrix:
         target: [test01, test02, test03, test04]
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
       - uses: ./
         name: trigger ${{ matrix.target }} and wait for it
         with:
