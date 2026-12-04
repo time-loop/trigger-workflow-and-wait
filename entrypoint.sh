@@ -152,9 +152,23 @@ trigger_workflow() {
   echo >&2 "  workflows/${INPUT_WORKFLOW_FILE_NAME}/dispatches"
   echo >&2 "  {\"ref\":\"${ref}\",\"inputs\":${client_payload}}"
 
-  api "workflows/${INPUT_WORKFLOW_FILE_NAME}/dispatches" \
-    --data "{\"ref\":\"${ref}\",\"inputs\":${client_payload}}"
+  # With return_run_details, GitHub answers 200 with the new run's id instead of 204 with no body.
+  # Capture the response: anything this function prints to stdout is read as a run id.
+  dispatch_response=$(api "workflows/${INPUT_WORKFLOW_FILE_NAME}/dispatches" \
+    --data "{\"ref\":\"${ref}\",\"inputs\":${client_payload},\"return_run_details\":true}")
+  run_id=$(echo "$dispatch_response" | jq -r '.workflow_run_id // empty' 2>/dev/null || true)
+  case "$run_id" in
+    ''|*[!0-9]*) run_id="" ;;
+  esac
 
+  if [ -n "$run_id" ]
+  then
+    echo >&2 "Dispatched workflow run: ${GITHUB_SERVER_URL}/${INPUT_OWNER}/${INPUT_REPO}/actions/runs/${run_id}"
+    echo "$run_id"
+    return
+  fi
+
+  echo >&2 "The dispatch response has no run id, polling for the new run."
   NEW_RUNS=$OLD_RUNS
   while [ "$NEW_RUNS" = "$OLD_RUNS" ]
   do
@@ -245,6 +259,11 @@ main() {
       wait_for_workflow_to_finish "$run_id"
     done
   else
+    for run_id in $run_ids
+    do
+      echo "workflow_id=${run_id}" >> "$GITHUB_OUTPUT"
+      echo "workflow_url=${GITHUB_SERVER_URL}/${INPUT_OWNER}/${INPUT_REPO}/actions/runs/${run_id}" >> "$GITHUB_OUTPUT"
+    done
     echo "Skipping waiting for workflow."
   fi
 }
