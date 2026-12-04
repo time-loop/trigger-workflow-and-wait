@@ -6,6 +6,8 @@ Github Action for trigger a workflow from another workflow. The action then wait
 
 When deploying an app you may need to deploy additional services, this Github Action helps with that.
 
+The action asks the dispatch call to return the new run's id (`return_run_details`), so it prints the run URL and sets `workflow_id` and `workflow_url` right after the dispatch. If the response has no id, it falls back to polling the workflow's runs.
+
 
 ## Arguments
 
