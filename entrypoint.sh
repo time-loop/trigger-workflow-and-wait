@@ -154,8 +154,9 @@ trigger_workflow() {
 
   # With return_run_details, GitHub answers 200 with the new run's id instead of 204 with no body.
   # Capture the response: anything this function prints to stdout is read as a run id.
+  # api's exit only leaves the command substitution, so exit here too: a rejected dispatch must fail, not poll.
   dispatch_response=$(api "workflows/${INPUT_WORKFLOW_FILE_NAME}/dispatches" \
-    --data "{\"ref\":\"${ref}\",\"inputs\":${client_payload},\"return_run_details\":true}")
+    --data "{\"ref\":\"${ref}\",\"inputs\":${client_payload},\"return_run_details\":true}") || exit 1
   run_id=$(echo "$dispatch_response" | jq -r '.workflow_run_id // empty' 2>/dev/null || true)
   case "$run_id" in
     ''|*[!0-9]*) run_id="" ;;
